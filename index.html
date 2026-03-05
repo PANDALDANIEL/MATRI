@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso al Sistema</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Great+Vibes&family=Montserrat:wght@300;400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root { --gold: #d4af37; --dark-red: #800000; --tech-blue: #2c3e50; }
+        body { font-family: 'Montserrat', sans-serif; background-color: #f4f7f6; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; transition: background-color 1s ease; }
+
+        /* FORMULARIO */
+        #form-container { 
+            background: white; padding: 40px; border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; 
+            width: 380px; border-top: 5px solid var(--tech-blue);
+        }
+        .tech-title { color: var(--tech-blue); font-size: 1.1rem; font-weight: bold; margin-bottom: 20px; text-transform: uppercase; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; background: #fafafa; }
+        .btn-access { background-color: var(--tech-blue); color: white; border: none; padding: 15px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 15px; width: 100%; }
+
+        /* EL ACTA */
+        #acta-wrapper { display: none; text-align: center; padding: 20px; }
+        #certificado-pdf {
+            background: white; padding: 50px; border: 15px double var(--gold);
+            width: 900px; position: relative; box-sizing: border-box; color: #333;
+            box-shadow: 0 0 40px rgba(0,0,0,0.15);
+        }
+        .title { font-family: 'Great Vibes', cursive; font-size: 4rem; color: var(--gold); margin: 0; }
+        .subtitle { text-transform: uppercase; letter-spacing: 4px; font-weight: 700; font-size: 0.8rem; margin-bottom: 20px; color: #555; }
+        .formal-text { font-size: 1rem; text-transform: uppercase; letter-spacing: 2px; color: #444; margin: 15px 0; font-weight: bold; border-top: 1px solid #eee; border-bottom: 1px solid #eee; padding: 8px 0; }
+        .data-row { font-size: 1.1rem; margin: 15px 0; line-height: 1.5; }
+        .highlight { font-family: 'Dancing Script', cursive; font-size: 1.8rem; color: var(--dark-red); padding: 0 8px; }
+
+        /* FIRMAS - CORRECCIÓN DE DOBLE RAYA */
+        .signatures { display: flex; justify-content: space-around; margin-top: 40px; }
+        .sig-box { width: 320px; text-align: center; }
+        
+        #contenedorFirmaDaniel { height: 100px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1.5px solid #333; margin-bottom: 10px; }
+        #firmaDanielExacta { max-height: 90px; max-width: 250px; }
+
+        /* Solo el canvas tiene el borde inferior para que sea la línea de firma */
+        canvas { border-bottom: 1.5px solid #333; cursor: crosshair; background-color: transparent; display: block; margin: 0 auto 10px auto; }
+        
+        .sig-text { font-size: 0.9rem; font-weight: 700; text-transform: uppercase; margin-top: 5px; }
+        .dni-text { font-size: 0.8rem; color: #444; }
+
+        .btn-pdf { background-color: var(--dark-red); color: white; padding: 15px 35px; border-radius: 25px; cursor: pointer; border: none; font-weight: bold; margin-top: 20px; }
+        .btn-clear { background-color: #7f8c8d; color: white; border: none; padding: 5px 15px; border-radius: 15px; cursor: pointer; font-size: 0.7rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="form-container">
+        <div class="tech-title">Validación de Identidad Digital</div>
+        <input type="text" id="nombreNovia" placeholder="Nombre completo">
+        <input type="text" id="nacNovia" placeholder="Nacionalidad">
+        <input type="number" id="edadNovia" placeholder="Edad">
+        <input type="text" id="dniNovia" placeholder="Número de DNI">
+        <button class="btn-access" onclick="generarActa()">VERIFICAR DATOS</button>
+    </div>
+
+    <div id="acta-wrapper">
+        <div id="certificado-pdf">
+            <h1 class="title">Acta de Matrimonio</h1>
+            <p class="subtitle">Registro de Unión Civil Simbólica</p>
+            
+            <div class="data-row">
+                Se identifica al Sr. <span class="highlight">Daniel Pandal Flores</span>,<br>
+                de nacionalidad <span class="highlight">Peruano</span>, de <span class="highlight">22</span> años de edad.
+            </div>
+
+            <div class="formal-text">Manifiestan su voluntad de unirse en Matrimonio Simbólico con</div>
+
+            <div class="data-row">
+                La Sra. <span id="resNombre" class="highlight"></span>,<br>
+                de nacionalidad <span id="resNacionalidad" class="highlight"></span>, de <span id="resEdad" class="highlight"></span> años de edad.
+            </div>
+
+            <div class="signatures">
+                <div class="sig-box">
+                    <div id="contenedorFirmaDaniel">
+                        <img id="firmaDanielExacta" src="firma_daniel.png" alt="Firma de Daniel">
+                    </div>
+                    <div class="sig-text">Daniel Pandal Flores</div>
+                    <div class="dni-text">DNI: 75428355</div>
+                    <div class="dni-text">Contrayente</div>
+                </div>
+
+                <div class="sig-box">
+                    <canvas id="canvasNovia" width="300" height="100"></canvas>
+                    <div class="sig-text" id="sigNombre"></div>
+                    <div class="dni-text">DNI: <span id="resDni"></span></div>
+                    <div class="dni-text">Contrayente</div>
+                    <button id="btn-clear" class="btn-clear" onclick="limpiar()">Borrar trazo</button>
+                </div>
+            </div>
+
+            <p style="margin-top: 40px; font-style: italic; font-size: 0.8rem; color: #666;">
+                Emitido en Iquitos, <span id="fechaActual"></span>.
+            </p>
+        </div>
+
+        <button class="btn-pdf" onclick="descargarPDF()">📥 Descargar Acta en PDF</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvasNovia');
+        const ctx = canvas.getContext('2d');
+        let dibujando = false;
+
+        ctx.strokeStyle = "#1a2a3a";
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        const obtenerPos = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+            const clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        };
+
+        const iniciar = (e) => { dibujando = true; ctx.beginPath(); const pos = obtenerPos(e); ctx.moveTo(pos.x, pos.y); };
+        const mover = (e) => { if(!dibujando) return; e.preventDefault(); const pos = obtenerPos(e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); };
+        const detener = () => { dibujando = false; };
+
+        canvas.addEventListener('mousedown', iniciar);
+        canvas.addEventListener('mousemove', mover);
+        window.addEventListener('mouseup', detener);
+        canvas.addEventListener('touchstart', iniciar);
+        canvas.addEventListener('touchmove', mover);
+        canvas.addEventListener('touchend', detener);
+
+        function limpiar() { ctx.clearRect(0, 0, 300, 100); }
+
+        function generarActa() {
+            const nombre = document.getElementById('nombreNovia').value;
+            const nac = document.getElementById('nacNovia').value;
+            const edad = document.getElementById('edadNovia').value;
+            const dni = document.getElementById('dniNovia').value;
+
+            if(!nombre || !nac || !edad || !dni) { alert("Complete los datos de validación."); return; }
+
+            document.getElementById('resNombre').innerText = nombre;
+            document.getElementById('resNacionalidad').innerText = nac;
+            document.getElementById('resEdad').innerText = edad;
+            document.getElementById('resDni').innerText = dni;
+            document.getElementById('sigNombre').innerText = nombre;
+            document.getElementById('fechaActual').innerText = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+
+            document.body.style.backgroundColor = "#fdf5e6"; 
+            document.getElementById('form-container').style.display = 'none';
+            document.getElementById('acta-wrapper').style.display = 'block';
+        }
+
+        function descargarPDF() {
+            const elemento = document.getElementById('certificado-pdf');
+            document.getElementById('btn-clear').style.visibility = 'hidden';
+
+            const opciones = {
+                margin: 10,
+                filename: 'Acta_Matrimonio_Pandal.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 3, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opciones).from(elemento).save().then(() => {
+                document.getElementById('btn-clear').style.visibility = 'visible';
+            });
+        }
+    </script>
+</body>
+</html>
